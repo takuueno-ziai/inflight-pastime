@@ -1,10 +1,10 @@
 // Cache-first service worker so the game runs in airplane mode after one online visit.
 // Bump VERSION whenever any file in FILES changes: the browser only installs a new worker
 // when this file's bytes change, and the page then offers a reload (see app.js).
-const VERSION = 'inflight-v2';
+const VERSION = 'inflight-v3';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-180.png',
-  'js/klondike.js', 'js/minesweeper.js', 'js/app.js',
+  'js/klondike.js', 'js/minesweeper.js', 'js/sudoku.js', 'js/app.js',
 ];
 self.addEventListener('install', (e) => {
   // cache: 'reload' skips the browser's HTTP cache, so a new VERSION never stores stale files.

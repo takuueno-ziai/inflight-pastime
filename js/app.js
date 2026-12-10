@@ -45,10 +45,11 @@
   }
 
   const stats = store.get('stats', { k: { played: 0, won: 0, best: null }, m: { played: 0, won: 0, best: null } });
-  function recordWin(key, sec) {
+  stats.s = stats.s || { played: 0, won: 0, best: null }; // added with sudoku: older saves lack it
+  function recordWin(key, sec, bestAllowed) {
     const st = stats[key];
     st.won++;
-    const isBest = st.best === null || sec < st.best;
+    const isBest = bestAllowed !== false && (st.best === null || sec < st.best);
     if (isBest) st.best = Math.floor(sec);
     store.set('stats', stats);
     return isBest;
@@ -613,6 +614,279 @@
     };
   })();
 
+  // ================================================================ Sudoku
+  const Sui = (() => {
+    const S = window.Sudoku;
+    const wrap = $('#s-wrap');
+    const board = $('#s-board');
+    const pad = $('#s-pad');
+    const cells = new Array(81);
+    const padBtns = [];
+    // g: {puzzle, solution, values, notes, level, wrong}
+    let g = null, history = [], sel = -1, memo = false, finished = false, counted = false, hints = 0;
+    let generating = false;
+    const timer = makeTimer(header);
+
+    function header() {
+      if (view !== 'sudoku') return;
+      setHeader('数独', '⏱ ' + fmt(timer.get()), 'ヒント ' + hints);
+    }
+
+    function build() {
+      for (let b = 0; b < 9; b++) {
+        const box = document.createElement('div');
+        box.className = 'box';
+        for (let k = 0; k < 9; k++) {
+          const i = (Math.floor(b / 3) * 3 + Math.floor(k / 3)) * 9 + (b % 3) * 3 + (k % 3);
+          const el = document.createElement('div');
+          el.className = 'sc';
+          el.dataset.i = i;
+          const v = document.createElement('span');
+          v.className = 'v';
+          const notes = document.createElement('div');
+          notes.className = 'notes';
+          const ns = [];
+          for (let d = 1; d <= 9; d++) {
+            const n = document.createElement('span');
+            n.textContent = d;
+            notes.appendChild(n);
+            ns.push(n);
+          }
+          el.append(v, notes);
+          box.appendChild(el);
+          cells[i] = { el, v, ns };
+        }
+        board.appendChild(box);
+      }
+      for (let d = 1; d <= 9; d++) {
+        const btn = document.createElement('button');
+        btn.className = 'pd';
+        btn.innerHTML = `<b>${d}</b><small></small>`;
+        btn.onclick = () => input(d);
+        pad.appendChild(btn);
+        padBtns[d] = btn;
+      }
+    }
+
+    function size() {
+      const W = wrap.clientWidth - 16, H = wrap.clientHeight - 16 - 62 - 16;
+      const bs = Math.max(180, Math.floor(Math.min(W, H) / 9) * 9);
+      wrap.style.setProperty('--bs', bs + 'px');
+      wrap.style.setProperty('--sc', bs / 9 + 'px');
+    }
+
+    function render() {
+      header();
+      if (!g) return;
+      const conf = S.conflicts(g.values);
+      const selVal = sel >= 0 ? g.values[sel] : 0;
+      const peers = new Set(sel >= 0 ? S.PEERS[sel] : []);
+      const wrong = new Set(g.wrong || []);
+      const placed = new Array(10).fill(0);
+      for (let i = 0; i < 81; i++) {
+        const c = cells[i], v = g.values[i], given = g.puzzle[i] !== 0;
+        if (v) placed[v]++;
+        let cls = 'sc' + (given ? ' given' : v ? ' user' : '');
+        if (i === sel) cls += ' sel';
+        else if (selVal && v === selVal) cls += ' same';
+        else if (peers.has(i)) cls += ' peer';
+        if (!given && conf.has(i)) cls += ' bad';
+        if (wrong.has(i)) cls += ' wrong';
+        if (c.el.className !== cls) c.el.className = cls;
+        const txt = v ? String(v) : '';
+        if (c.v.textContent !== txt) c.v.textContent = txt;
+        for (let d = 1; d <= 9; d++) {
+          const on = !v && (g.notes[i] & S.bit(d));
+          const ncls = on ? (selVal === d ? 'on hl' : 'on') : '';
+          if (c.ns[d - 1].className !== ncls) c.ns[d - 1].className = ncls;
+        }
+      }
+      for (let d = 1; d <= 9; d++) {
+        const left = 9 - placed[d];
+        padBtns[d].classList.toggle('done', left <= 0);
+        padBtns[d].querySelector('small').textContent = left > 0 ? left : '';
+      }
+      pad.classList.toggle('memo', memo);
+      $('#s-memo').classList.toggle('on', memo);
+      $('#s-memo').setAttribute('aria-pressed', String(memo));
+      $('#s-undo').disabled = finished || history.length === 0;
+    }
+
+    function save() {
+      store.set('su', { g, history: history.slice(-200), elapsed: timer.get(), finished, counted, hints, memo });
+    }
+
+    function snapshot() {
+      history.push({ values: g.values.slice(), notes: g.notes.slice() });
+      if (history.length > 500) history.shift();
+    }
+
+    function afterChange() {
+      g.wrong = null;
+      if (!counted) { counted = true; recordPlayed('s'); }
+      if (!finished && view === 'sudoku') timer.start();
+      if (g.values.every((v, i) => v === g.solution[i])) win();
+      render();
+      save();
+    }
+
+    function input(d) {
+      if (!g || finished || sel < 0 || g.puzzle[sel]) return;
+      if (memo) {
+        if (g.values[sel]) return;
+        snapshot();
+        g.notes[sel] ^= S.bit(d);
+      } else {
+        snapshot();
+        if (g.values[sel] === d) {
+          g.values[sel] = 0;
+        } else {
+          g.values[sel] = d;
+          g.notes[sel] = 0;
+          for (const p of S.PEERS[sel]) g.notes[p] &= ~S.bit(d); // auto-clear notes around
+        }
+      }
+      afterChange();
+    }
+
+    function erase() {
+      if (!g || finished || sel < 0 || g.puzzle[sel]) return;
+      if (!g.values[sel] && !g.notes[sel]) return;
+      snapshot();
+      g.values[sel] = 0;
+      g.notes[sel] = 0;
+      afterChange();
+    }
+
+    function undo() {
+      if (!g || finished || !history.length) return;
+      const h = history.pop();
+      g.values = h.values;
+      g.notes = h.notes;
+      g.wrong = null;
+      render();
+      save();
+    }
+
+    // Hint: first point out wrong numbers; otherwise fill one cell (the selected one, or the most constrained).
+    function hint() {
+      if (!g || finished) return;
+      const wrong = [];
+      for (let i = 0; i < 81; i++) if (g.values[i] && g.values[i] !== g.solution[i]) wrong.push(i);
+      hints++;
+      if (wrong.length) {
+        g.wrong = wrong;
+        render();
+        save();
+        dialog('ヒント', `間違っている数字が ${wrong.length} 個あります（赤枠のマス）。`, [{ label: 'OK', primary: true }]);
+        return;
+      }
+      let target = sel >= 0 && !g.values[sel] ? sel : -1;
+      if (target < 0) {
+        let bestN = 10;
+        for (let i = 0; i < 81; i++) {
+          if (g.values[i]) continue;
+          let m = S.ALL;
+          for (const p of S.PEERS[i]) if (g.values[p]) m &= ~S.bit(g.values[p]);
+          const n = S.pop(m);
+          if (n < bestN) { bestN = n; target = i; }
+        }
+      }
+      if (target < 0) return;
+      snapshot();
+      const d = g.solution[target];
+      g.values[target] = d;
+      g.notes[target] = 0;
+      for (const p of S.PEERS[target]) g.notes[p] &= ~S.bit(d);
+      sel = target;
+      afterChange();
+    }
+
+    function win() {
+      finished = true;
+      sel = -1;
+      timer.stop();
+      const sec = timer.get();
+      const best = recordWin('s', sec, hints === 0);
+      const note = hints ? `\nヒント ${hints} 回（ベスト記録の対象外）` : best ? '\nベスト記録更新！' : `\nベスト ${fmt(stats.s.best)}`;
+      setTimeout(() => dialog('🎉 クリア！', `タイム ${fmt(sec)}` + note,
+        [{ label: 'ホーム', action: () => show('home') }, { label: 'もう一度', primary: true, action: newGame }]), 400);
+    }
+
+    // Generates in small slices so the screen never freezes; shows a notice only if it takes a while.
+    function newGame() {
+      if (generating) return;
+      generating = true;
+      const it = S.generateSteps(Math.random, { minLevel: 3 });
+      const t0 = performance.now();
+      let shown = false;
+      const tick = () => {
+        const s = performance.now();
+        let r;
+        do { r = it.next(); } while (!r.done && performance.now() - s < 25);
+        if (!r.done) {
+          if (!shown && performance.now() - t0 > 200) {
+            shown = true;
+            dialog('問題を作成中…', '上級の解き方が必要な難問を探しています。', []);
+          }
+          setTimeout(tick, 0);
+          return;
+        }
+        if (!r.value) { generating = false; return newGame(); } // nothing usable: try again
+        if (shown) $('#overlay').hidden = true;
+        const p = r.value;
+        g = { puzzle: p.puzzle, solution: p.solution, values: p.puzzle.slice(), notes: new Array(81).fill(0), level: p.level, wrong: null };
+        history = [];
+        sel = -1;
+        finished = false;
+        counted = false;
+        hints = 0;
+        timer.reset(0);
+        generating = false;
+        render();
+        save();
+      };
+      tick();
+    }
+
+    function init() {
+      build();
+      const saved = store.get('su', null);
+      if (saved && saved.g && saved.g.values && saved.g.values.length === 81) {
+        g = saved.g;
+        history = saved.history || [];
+        finished = !!saved.finished;
+        counted = !!saved.counted;
+        hints = saved.hints || 0;
+        memo = !!saved.memo;
+        timer.reset(saved.elapsed || 0);
+      }
+      board.addEventListener('pointerdown', (e) => {
+        const el = e.target.closest('.sc');
+        if (!el || !g || finished) return;
+        const i = +el.dataset.i;
+        sel = sel === i ? -1 : i;
+        render();
+      });
+      $('#s-new').onclick = () => confirmNew(counted && !finished, newGame);
+      $('#s-undo').onclick = undo;
+      $('#s-erase').onclick = erase;
+      $('#s-hint').onclick = hint;
+      $('#s-memo').onclick = () => { memo = !memo; render(); save(); };
+    }
+
+    const playing = () => !!g && counted && !finished;
+    return {
+      init,
+      enter() { size(); if (!g) newGame(); render(); if (playing()) timer.start(); },
+      leave() { timer.stop(); if (g) save(); },
+      pause() { timer.stop(); if (g) save(); },
+      resume() { if (playing()) timer.start(); },
+      resize() { size(); },
+      inProgress: playing,
+    };
+  })();
+
   // ================================================================ home
   function homeEnter() {
     setHeader('機内ひまつぶし');
@@ -621,17 +895,22 @@
     $('#home-m-stats').textContent = line(stats.m);
     $('#home-k-badge').hidden = !Kui.inProgress();
     $('#home-m-badge').hidden = !Mui.inProgress();
+    $('#home-s-stats').textContent = line(stats.s);
+    $('#home-s-badge').hidden = !Sui.inProgress();
   }
 
   views.home = { enter: homeEnter };
   views.klondike = Kui;
   views.mines = Mui;
+  views.sudoku = Sui;
 
   Kui.init();
   Mui.init();
+  Sui.init();
   $('#btn-back').onclick = () => show('home');
   $('#go-klondike').onclick = () => show('klondike');
   $('#go-mines').onclick = () => show('mines');
+  $('#go-sudoku').onclick = () => show('sudoku');
 
   document.addEventListener('visibilitychange', () => {
     const v = views[view];
