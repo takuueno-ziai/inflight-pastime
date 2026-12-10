@@ -39,7 +39,7 @@
     }
 
     // ---------------------------------------------------------------- drawing
-    function body(c, t, x, y, r) {
+    function body(c, t, x, y, r, angle) {
       const [light, dark] = COLORS[t];
       c.save();
       if (t === 0 || t === C.TIERS.length - 1) { c.shadowColor = light; c.shadowBlur = r * (t === 0 ? 1.2 : 0.9); }
@@ -51,6 +51,7 @@
       c.shadowBlur = 0;
       c.save();
       c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.clip();
+      if (angle) { c.translate(x, y); c.rotate(angle); c.translate(-x, -y); } // surface rolls; light stays put
       const spot = (dx, dy, rr, col) => { c.fillStyle = col; c.beginPath(); c.arc(x + dx * r, y + dy * r, rr * r, 0, Math.PI * 2); c.fill(); };
       if (t === 1 || t === 2 || t === 3) { spot(0.3, 0.2, 0.22, '#00000026'); spot(-0.35, -0.1, 0.15, '#00000020'); spot(0.05, 0.55, 0.12, '#0000001c'); }
       if (t === 4) { spot(0.2, -0.3, 0.3, '#ffffff18'); spot(-0.3, 0.35, 0.2, '#00000022'); }
@@ -97,7 +98,7 @@
           body(g, s.cur, x, C.DROP_Y, r);
         }
       }
-      for (const b of s.bodies) body(g, b.t, b.x, b.y, C.TIERS[b.t].r);
+      for (const b of s.bodies) body(g, b.t, b.x, b.y, C.TIERS[b.t].r, b.a);
       // merge effects
       const now = performance.now();
       effects = effects.filter((e) => now - e.t0 < 450);

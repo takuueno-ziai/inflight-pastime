@@ -25,6 +25,10 @@
   const SUB_DT = 1 / 240;
   const ITER = 6;
   const RESTITUTION = 0.12;
+  // Friction is low so pieces slide and roll off each other. Floor: share of sideways speed kept per second.
+  const FLOOR_KEEP_PER_SEC = 0.45;
+  const FLOOR_KEEP = Math.pow(FLOOR_KEEP_PER_SEC, SUB_DT);
+  const CONTACT_FRICTION = 0.02; // applied once per sub-step, not per solver iteration
   const OVER_SECONDS = 2.2;
   const DROP_TIERS = [0, 0, 0, 1, 1, 1, 2, 2, 3, 4]; // weighted: small ones are common
 
@@ -52,10 +56,11 @@
     const B = s.bodies;
     for (const b of B) {
       b.vy += GRAVITY * dt;
-      b.vx *= 0.9995;
+      b.vx *= 0.9998;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.age += dt;
+      b.a = ((b.a || 0) + (b.vx / TIERS[b.t].r) * dt) % (Math.PI * 2); // rolling angle (drawing only)
     }
     const merges = [];
     for (let it = 0; it < ITER; it++) {
@@ -81,11 +86,12 @@
             const jn = (-(1 + RESTITUTION) * vn) / inv;
             a.vx -= (jn * nx) / ma; a.vy -= (jn * ny) / ma;
             b.vx += (jn * nx) / mb; b.vy += (jn * ny) / mb;
-            // a little friction along the contact so piles settle
-            const tx = -ny, ty = nx, vt = rvx * tx + rvy * ty;
-            const jt = (-vt * 0.08) / inv;
-            a.vx -= (jt * tx) / ma; a.vy -= (jt * ty) / ma;
-            b.vx += (jt * tx) / mb; b.vy += (jt * ty) / mb;
+            if (it === 0) { // slight friction along the contact so piles still come to rest
+              const tx = -ny, ty = nx, vt = rvx * tx + rvy * ty;
+              const jt = (-vt * CONTACT_FRICTION) / inv;
+              a.vx -= (jt * tx) / ma; a.vy -= (jt * ty) / ma;
+              b.vx += (jt * tx) / mb; b.vy += (jt * ty) / mb;
+            }
           }
         }
       }
@@ -93,8 +99,12 @@
         const r = TIERS[b.t].r;
         if (b.x < r) { b.x = r; if (b.vx < 0) b.vx *= -RESTITUTION; }
         if (b.x > W - r) { b.x = W - r; if (b.vx > 0) b.vx *= -RESTITUTION; }
-        if (b.y > s.H - r) { b.y = s.H - r; if (b.vy > 0) b.vy *= -RESTITUTION; b.vx *= 0.97; }
+        if (b.y > s.H - r) { b.y = s.H - r; if (b.vy > 0) b.vy *= -RESTITUTION; b.onFloor = true; }
       }
+    }
+    for (const b of B) {
+      if (b.onFloor) b.vx *= FLOOR_KEEP;
+      b.onFloor = false;
     }
     if (merges.length) doMerges(s, merges);
   }
