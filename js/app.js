@@ -46,6 +46,7 @@
 
   const stats = store.get('stats', { k: { played: 0, won: 0, best: null }, m: { played: 0, won: 0, best: null } });
   stats.s = stats.s || { played: 0, won: 0, best: null }; // added with sudoku: older saves lack it
+  stats.rv = stats.rv || { played: 0, won: 0, best: null }; // reversi vs CPU
   function recordWin(key, sec, bestAllowed) {
     const st = stats[key];
     st.won++;
@@ -887,6 +888,27 @@
     };
   })();
 
+  // ================================================================ screens in js/ui-*.js
+  // Two-player style "players bar": two pills with a colour swatch, name and score; the active one is lit.
+  function playersBar(el) {
+    el.innerHTML = '<div class="pl"><i></i><span class="nm"></span><b></b></div><div class="pl"><i></i><span class="nm"></span><b></b></div>';
+    const pills = [...el.children];
+    return (p1, p2, turn) => {
+      [p1, p2].forEach((p, k) => {
+        const pill = pills[k];
+        pill.classList.toggle('on', turn === k + 1);
+        pill.querySelector('i').style.background = p.color;
+        pill.querySelector('.nm').textContent = p.name;
+        pill.querySelector('b').textContent = p.score === '' || p.score === undefined ? '' : String(p.score);
+      });
+    };
+  }
+  const ctx = { $, store, fmt, dialog, setHeader, recordWin, recordPlayed, stats, playersBar, show: (v) => show(v), current: () => view };
+  const extraViews = (window.InflightViews || []).map((def) => {
+    views[def.name] = def.create(ctx);
+    return def.name;
+  });
+
   // ================================================================ home
   function homeEnter() {
     setHeader('機内ひまつぶし');
@@ -897,6 +919,13 @@
     $('#home-m-badge').hidden = !Mui.inProgress();
     $('#home-s-stats').textContent = line(stats.s);
     $('#home-s-badge').hidden = !Sui.inProgress();
+    for (const name of extraViews) {
+      const v = views[name];
+      const st = $('#home-' + name + '-stats');
+      if (st) st.textContent = v.homeLine ? v.homeLine() : '';
+      const badge = $('#home-' + name + '-badge');
+      if (badge) badge.hidden = !v.inProgress();
+    }
   }
 
   views.home = { enter: homeEnter };
@@ -907,6 +936,11 @@
   Kui.init();
   Mui.init();
   Sui.init();
+  for (const name of extraViews) {
+    views[name].init();
+    const go = $('#go-' + name);
+    if (go) go.onclick = () => show(name);
+  }
   $('#btn-back').onclick = () => show('home');
   $('#go-klondike').onclick = () => show('klondike');
   $('#go-mines').onclick = () => show('mines');
