@@ -652,7 +652,23 @@
   show(views[last] ? last : 'home');
 
   // offline support (service worker needs https or localhost)
+  // When a new version takes over (sw.js VERSION bumped), offer a reload; the game state is saved first.
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    const hadController = !!navigator.serviceWorker.controller; // false on the very first install
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) $('#update').hidden = false;
+    });
+    $('#update-reload').onclick = () => {
+      const v = views[view];
+      if (v.pause) v.pause();
+      location.reload();
+    };
+    $('#update-later').onclick = () => { $('#update').hidden = true; };
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      // A home-screen app resumed from the background does not navigate, so check on every return.
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && navigator.onLine) reg.update().catch(() => {});
+      });
+    }).catch(() => {});
   }
 })();

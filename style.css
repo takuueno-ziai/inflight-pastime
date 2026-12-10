@@ -1,5 +1,6 @@
 /* Target: iPhone 16 Pro (402 x 874 pt, Dynamic Island, home indicator). Dark UI for a dim cabin. */
 :root {
+  color-scheme: dark; /* already dark: keep browsers from auto-darkening the cards */
   --bg: #0b1220;
   --panel: #131c2e;
   --panel-2: #1b2740;
@@ -212,3 +213,18 @@ body[data-view="mines"] #toolbar-m { display: flex; }
   flex: 1; min-height: 48px; border-radius: 12px; background: var(--panel-2); font-weight: 600; font-size: 16px;
 }
 .dlg-buttons button.primary { background: var(--accent); color: #1a1300; }
+
+/* ---------- update notice (above the toolbar, out of the way of the board) ---------- */
+#update {
+  position: fixed; z-index: 9000;
+  left: calc(var(--safe-l) + 10px); right: calc(var(--safe-r) + 10px);
+  bottom: calc(var(--safe-b) + 74px);
+  display: flex; align-items: center; gap: 8px;
+  background: var(--panel-2); border: 1px solid #ffffff1a; border-radius: 14px;
+  padding: 8px 8px 8px 14px; box-shadow: 0 6px 24px #000a;
+  font-size: 15px;
+}
+#update[hidden] { display: none; }
+#update span { flex: 1; }
+#update button { min-height: 44px; padding: 0 12px; border-radius: 10px; font-weight: 600; color: var(--muted); }
+#update button.primary { background: var(--accent); color: #1a1300; }
