@@ -47,6 +47,8 @@
   const stats = store.get('stats', { k: { played: 0, won: 0, best: null }, m: { played: 0, won: 0, best: null } });
   stats.s = stats.s || { played: 0, won: 0, best: null }; // added with sudoku: older saves lack it
   stats.rv = stats.rv || { played: 0, won: 0, best: null }; // reversi vs CPU
+  stats.df = stats.df || { played: 0, won: 0, best: null }; // daifugo: rounds / times as 大富豪
+  stats.cm = stats.cm || { played: 0, won: 0, best: null }; // cosmo drop: games played
   function recordWin(key, sec, bestAllowed) {
     const st = stats[key];
     st.won++;

@@ -56,6 +56,24 @@
         </span>
         <span class="tile-badge" id="home-s-badge" hidden>続きから</span>
       </button>
+      <button class="tile" id="go-daifugo">
+        <span class="tile-icon tile-df"><i class="ic-df"></i></span>
+        <span class="tile-body">
+          <span class="tile-title">大富豪</span>
+          <span class="tile-sub">CPU 3 人と対戦・革命 / 8 切り / スペ 3 返し / 都落ち</span>
+          <span class="tile-stats" id="home-daifugo-stats"></span>
+        </span>
+        <span class="tile-badge" id="home-daifugo-badge" hidden>続きから</span>
+      </button>
+      <button class="tile" id="go-cosmo">
+        <span class="tile-icon tile-cm"><i class="ic-cm"></i></span>
+        <span class="tile-body">
+          <span class="tile-title">コスモドロップ</span>
+          <span class="tile-sub">同じ星をくっつけて大きく育てる落ち物パズル</span>
+          <span class="tile-stats" id="home-cosmo-stats"></span>
+        </span>
+        <span class="tile-badge" id="home-cosmo-badge" hidden>続きから</span>
+      </button>
       <h2 class="sec">ふたりで（1 台を交互に）</h2>
       <button class="tile" id="go-reversi">
         <span class="tile-icon tile-rv"><i class="ic-rv"></i></span>
@@ -89,6 +107,8 @@
         <p><b>ソリティア</b>：カードをタップすると置ける場所へ自動で移動します。ドラッグでも動かせます。右上の山札をタップで 3 枚めくり。</p>
         <p><b>マインスイーパー</b>：タップで開く、長押しで旗。下の「⛏/🚩」でタップの役割を入れ替えられます。開いた数字をタップすると、旗の数が合っていれば周囲をまとめて開きます。「🔍」でマスを拡大してスクロールできます。</p>
         <p><b>数独</b>：マスをタップして選び、下の数字で入力。同じ数字をもう一度押すと消えます。「メモ」をオンにすると候補の数字を小さく書き込めます（数字を入れると周りのメモは自動で消えます）。「ヒント」は間違いがあればその場所を、なければ 1 マスの答えを教えます。ヒントを使うとベスト記録の対象外になります。</p>
+        <p><b>大富豪</b>：前の人より強いカードを同じ枚数で出します（3 が最弱、2 が最強、ジョーカーはさらに上）。出せない・出したくないときはパス。全員がパスすると場が流れ、最後に出した人から再開。早く手札をなくした順に大富豪・富豪・貧民・大貧民。4 枚出しで革命（強さが逆転）、8 を出すと場が流れる 8 切り、ジョーカー単体にはスペードの 3 で勝てるスペ 3 返し、前回の大富豪が 1 位を逃すと即大貧民になる都落ちあり。次のラウンドの最初に大貧民⇔大富豪で 2 枚、貧民⇔富豪で 1 枚交換します。組を出すときは 1 枚タップすると必要な枚数がまとめて選ばれます。</p>
+        <p><b>コスモドロップ</b>：指で位置を決めて離すと落ちます。同じもの同士がくっつくと一段大きくなります（星くず → 小惑星 → 月 → 水星 → 火星 → 金星 → 地球 → 海王星 → 土星 → 木星 → 太陽）。太陽同士は超新星になって消えます。点線より上にはみ出したままになるとゲームオーバー。</p>
         <p><b>リバーシ</b>：置ける場所に点が出ます。置ける場所がないときは自動でパスします。「待った」で 1 手戻せます（CPU 戦では自分の手番まで戻ります）。</p>
         <p><b>五目並べ</b>：1 回目のタップで仮置き、同じ場所をもう一度タップで確定。縦・横・斜めに 5 つ以上並べたら勝ち（禁じ手なし）。先手の黒が有利なので、1 局ごとに先手を交代するのがおすすめです。</p>
         <p><b>点つなぎ</b>：点と点の間をなぞると線が光り、指を離すと引けます。4 辺を囲んだ人がその箱をもらい、続けてもう 1 本引けます。箱を多く取ったほうの勝ち。</p>
@@ -126,6 +146,27 @@
       </div>
     </section>
 
+    <section id="view-daifugo" class="view">
+      <div class="df-in">
+        <div class="df-opps" id="df-opps"></div>
+        <div class="df-table" id="df-table">
+          <div class="df-revbadge">革命中</div>
+          <div class="df-field" id="df-field"></div>
+          <p class="df-who" id="df-who"></p>
+        </div>
+        <p class="duo-msg" id="df-msg"></p>
+        <div class="op me" id="df-me"></div>
+        <div class="df-hand" id="df-hand"></div>
+      </div>
+    </section>
+
+    <section id="view-cosmo" class="view">
+      <div class="cm-in">
+        <div class="cm-top"><span>つぎ</span><canvas id="cm-next" style="width:40px;height:40px"></canvas><b id="cm-next-name"></b></div>
+        <div class="cm-stage" id="cm-stage"><canvas id="cm-canvas"></canvas></div>
+      </div>
+    </section>
+
     <section id="view-sudoku" class="view">
       <div id="s-wrap"><div id="s-board"></div><div id="s-pad"></div></div>
     </section>
@@ -153,6 +194,14 @@
   <nav class="toolbar" id="toolbar-dt">
     <button id="dt-new"><span>＋</span>新規</button>
     <button id="dt-undo"><span>↶</span>待った</button>
+  </nav>
+  <nav class="toolbar" id="toolbar-df">
+    <button id="df-new"><span>＋</span>新規</button>
+    <button id="df-pass"><span>✋︎</span>パス</button>
+    <button id="df-play" class="wide play"><span>⬆︎</span><b>出す</b></button>
+  </nav>
+  <nav class="toolbar" id="toolbar-cm">
+    <button id="cm-new"><span>＋</span>新規</button>
   </nav>
   <nav class="toolbar" id="toolbar-s">
     <button id="s-new"><span>＋</span>新規</button>
@@ -182,6 +231,10 @@
 <script src="js/reversi.js"></script>
 <script src="js/gomoku.js"></script>
 <script src="js/dots.js"></script>
+<script src="js/daifugo.js"></script>
+<script src="js/cosmo.js"></script>
+<script src="js/ui-daifugo.js"></script>
+<script src="js/ui-cosmo.js"></script>
 <script src="js/ui-reversi.js"></script>
 <script src="js/ui-gomoku.js"></script>
 <script src="js/ui-dots.js"></script>

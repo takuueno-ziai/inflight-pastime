@@ -63,7 +63,9 @@ body[data-view="mines"] #view-mines,
 body[data-view="sudoku"] #view-sudoku,
 body[data-view="reversi"] #view-reversi,
 body[data-view="gomoku"] #view-gomoku,
-body[data-view="dots"] #view-dots { display: block; }
+body[data-view="dots"] #view-dots,
+body[data-view="daifugo"] #view-daifugo,
+body[data-view="cosmo"] #view-cosmo { display: block; }
 
 /* ---------- home ---------- */
 #view-home { padding: 8px 16px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -101,7 +103,9 @@ body[data-view="mines"] #toolbar-m,
 body[data-view="sudoku"] #toolbar-s,
 body[data-view="reversi"] #toolbar-rv,
 body[data-view="gomoku"] #toolbar-gm,
-body[data-view="dots"] #toolbar-dt { display: flex; }
+body[data-view="dots"] #toolbar-dt,
+body[data-view="daifugo"] #toolbar-df,
+body[data-view="cosmo"] #toolbar-cm { display: flex; }
 .toolbar button {
   flex: 1; min-height: 52px; border-radius: 12px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
@@ -334,3 +338,50 @@ body[data-view="dots"] #toolbar-dt { display: flex; }
 #dt-board .dot { fill: #e7ecf5; }
 #dt-board .box { opacity: .3; }
 #dt-board .boxlabel { fill: #e7ecf5; font-size: 0.34px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+
+/* ---------- daifugo ---------- */
+.tile-df, .tile-cm { display: flex; align-items: center; justify-content: center; height: 48px; }
+.ic-df { width: 30px; height: 42px; border-radius: 4px; background: var(--card); box-shadow: 8px -4px 0 -1px #c8283a, 8px -4px 0 1px #0b1220; transform: rotate(-8deg); }
+.ic-cm { width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f5e0a8, #b98d4e); box-shadow: 0 0 0 4px #0b1220, 0 0 0 6px #e8d3a0; }
+#view-daifugo { background: radial-gradient(ellipse at 50% 35%, #134634, #0a261c); }
+.df-in { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 6px; }
+.df-opps { flex: none; display: flex; gap: 6px; }
+.op {
+  flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0;
+  padding: 7px 9px; border-radius: 12px; background: #0b1220b3; border: 2px solid transparent;
+  font-size: 12px; color: var(--muted); line-height: 1.35;
+}
+.op.on { border-color: var(--accent); }
+.op .nm { font-size: 15px; font-weight: 700; color: var(--text); }
+.op .ti { color: var(--accent); font-weight: 600; }
+.op .st { color: var(--text); }
+.op.me { flex: none; flex-direction: row; align-items: center; gap: 10px; padding: 6px 12px; }
+.op.me .st { margin-left: auto; }
+.df-table { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border-radius: 16px; }
+.df-table.rev { box-shadow: inset 0 0 0 2px #c8283a88; }
+.df-revbadge { display: none; position: absolute; top: 8px; right: 8px; background: #c8283a; color: #fff; font-weight: 800; font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+.df-table.rev .df-revbadge { display: block; }
+.df-field { position: relative; width: 100%; height: calc(var(--ch) + 4px); }
+.df-who { margin: 0; min-height: 20px; color: var(--muted); font-size: 14px; }
+.df-banner {
+  position: absolute; left: 0; right: 0; top: 10%; text-align: center; pointer-events: none;
+  font-size: 34px; font-weight: 800; color: var(--accent); text-shadow: 0 2px 14px #000;
+  animation: dfbanner 1.4s forwards;
+}
+@keyframes dfbanner { 0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1.06); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+.df-hand { flex: none; position: relative; height: calc(var(--ch) + 18px); }
+.df-hand .card { cursor: pointer; }
+.df-hand .card.sel .face { box-shadow: 0 0 0 3px var(--accent), 0 4px 10px #000a; }
+.df-hand .card.dim .face { filter: brightness(.55); }
+.card.joker .face { color: #7a3fd1; }
+.toolbar button.play { background: #3d3418; color: var(--accent); }
+.toolbar button.play b { color: var(--accent); }
+.toolbar button.play:disabled { background: none; }
+
+/* ---------- cosmo drop ---------- */
+#view-cosmo { background: #070b18; }
+.cm-in { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px 8px 8px; }
+.cm-top { flex: none; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.cm-top b { color: var(--text); font-size: 15px; }
+.cm-stage { flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
+#cm-canvas { display: block; touch-action: none; border-radius: 10px; }
