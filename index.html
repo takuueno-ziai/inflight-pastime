@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="機内ひまつぶし">
+<meta name="theme-color" content="#0b1220">
+<meta name="format-detection" content="telephone=no">
+<title>機内ひまつぶし</title>
+<meta name="claude:search" content="スマホ縦画面向けのソリティア（クロンダイク・3枚めくり）とマインスイーパー（上級 16×30・地雷99）の2本入りミニゲーム集。カードはタップで自動移動・ドラッグ対応、マス目はタップで開いて長押しで旗。暗い緑のフェルトと紺色のダークテーマ。Klondike solitaire and Minesweeper for phones.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="home">
+<div id="app">
+  <header class="topbar">
+    <button id="btn-back" class="icon-btn" aria-label="ホームへ戻る">‹</button>
+    <h1 id="title">機内ひまつぶし</h1>
+    <div class="stats"><span id="stat-a"></span><span id="stat-b"></span></div>
+  </header>
+
+  <main>
+    <section id="view-home" class="view">
+      <p class="lead">機内モードでも遊べます ✈︎</p>
+      <button class="tile" id="go-klondike">
+        <span class="tile-icon">🂡</span>
+        <span class="tile-body">
+          <span class="tile-title">ソリティア</span>
+          <span class="tile-sub">クロンダイク・3枚めくり（難しい）</span>
+          <span class="tile-stats" id="home-k-stats"></span>
+        </span>
+        <span class="tile-badge" id="home-k-badge" hidden>続きから</span>
+      </button>
+      <button class="tile" id="go-mines">
+        <span class="tile-icon">💣</span>
+        <span class="tile-body">
+          <span class="tile-title">マインスイーパー</span>
+          <span class="tile-sub">上級 16×30・地雷 99 個</span>
+          <span class="tile-stats" id="home-m-stats"></span>
+        </span>
+        <span class="tile-badge" id="home-m-badge" hidden>続きから</span>
+      </button>
+      <details class="help">
+        <summary>遊び方</summary>
+        <p><b>ソリティア</b>：カードをタップすると置ける場所へ自動で移動します。ドラッグでも動かせます。右上の山札をタップで 3 枚めくり。</p>
+        <p><b>マインスイーパー</b>：タップで開く、長押しで旗。下の「⛏/🚩」でタップの役割を入れ替えられます。開いた数字をタップすると、旗の数が合っていれば周囲をまとめて開きます。「🔍」でマスを拡大してスクロールできます。</p>
+        <p>途中のゲームは自動保存されます。</p>
+      </details>
+    </section>
+
+    <section id="view-klondike" class="view">
+      <div id="k-board"></div>
+    </section>
+
+    <section id="view-mines" class="view">
+      <div id="m-scroll"><div id="m-grid"></div></div>
+    </section>
+  </main>
+
+  <nav class="toolbar" id="toolbar-k">
+    <button id="k-new"><span>＋</span>新規</button>
+    <button id="k-hint"><span>💡</span>ヒント</button>
+    <button id="k-auto" disabled><span>⚡︎</span>自動完成</button>
+    <button id="k-undo"><span>↶</span>戻す</button>
+  </nav>
+  <nav class="toolbar" id="toolbar-m">
+    <button id="m-new"><span>＋</span>新規</button>
+    <button id="m-zoom"><span>🔍</span>拡大</button>
+    <button id="m-mode" class="mode wide" data-mode="dig"><span id="m-mode-icon">⛏</span><b id="m-mode-label">掘る</b></button>
+  </nav>
+
+  <div id="overlay" hidden>
+    <div class="dialog" role="dialog" aria-modal="true">
+      <h2 id="dlg-title"></h2>
+      <p id="dlg-body"></p>
+      <div class="dlg-buttons" id="dlg-buttons"></div>
+    </div>
+  </div>
+</div>
+<script src="js/klondike.js"></script>
+<script src="js/minesweeper.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
